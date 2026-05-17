@@ -1,247 +1,470 @@
 import { useEffect, useState } from "react";
 
-import { auth, db } from "../firebase";
-
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-} from "firebase/firestore";
-
-import { useParams } from "react-router-dom";
-
 import Calendar from "react-calendar";
 
 import "react-calendar/dist/Calendar.css";
 
 import "../calendar.css";
 
-function Schedule() {
-  const { uid } = useParams();
+import {
+  auth,
+  db,
+} from "../firebase";
 
-  const [selectedDate, setSelectedDate] =
+import {
+  doc,
+  getDoc,
+  updateDoc,
+} from "firebase/firestore";
+
+import BottomNav from "../components/BottomNav";
+
+function Schedule() {
+
+  const [date, setDate] =
     useState(new Date());
 
-  const [sessions, setSessions] = useState([]);
+  const [sessions, setSessions] =
+    useState([]);
 
-  const [showModal, setShowModal] =
+  const [showModal,
+    setShowModal] =
     useState(false);
 
-  const [title, setTitle] = useState("");
+  const [sessionData,
+    setSessionData] =
+    useState({
 
-  const [time, setTime] = useState("");
+      title: "",
+
+      time: "",
+
+      partner: "",
+    });
 
   useEffect(() => {
+
     fetchSessions();
+
   }, []);
 
-  const fetchSessions = async () => {
-    const snapshot = await getDocs(
-      collection(db, "sessions")
+  const fetchSessions =
+    async () => {
+
+      try {
+
+        const user =
+          auth.currentUser;
+
+        if (!user) return;
+
+        const userRef =
+          doc(
+            db,
+            "users",
+            user.uid
+          );
+
+        const userSnap =
+          await getDoc(
+            userRef
+          );
+
+        if (
+          userSnap.exists()
+        ) {
+
+          setSessions(
+            userSnap.data()
+              .sessions || []
+          );
+        }
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    };
+
+  const handleAddSession =
+    async () => {
+
+      if (
+        !sessionData.title.trim()
+      )
+        return;
+
+      try {
+
+        const user =
+          auth.currentUser;
+
+        if (!user) return;
+
+        const formattedDate =
+          date
+            .toISOString()
+            .split("T")[0];
+
+        const updatedSessions =
+          [
+            ...sessions,
+
+            {
+
+              date:
+                formattedDate,
+
+              title:
+                sessionData.title,
+
+              time:
+                sessionData.time,
+
+              partner:
+                sessionData.partner,
+            },
+          ];
+
+        const userRef =
+          doc(
+            db,
+            "users",
+            user.uid
+          );
+
+        await updateDoc(
+          userRef,
+          {
+            sessions:
+              updatedSessions,
+          }
+        );
+
+        setSessions(
+          updatedSessions
+        );
+
+        setSessionData({
+
+          title: "",
+
+          time: "",
+
+          partner: "",
+        });
+
+        setShowModal(false);
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    };
+
+  const handleDelete =
+    async (index) => {
+
+      try {
+
+        const updated =
+          sessions.filter(
+            (_, i) =>
+              i !== index
+          );
+
+        const userRef =
+          doc(
+            db,
+            "users",
+            auth.currentUser.uid
+          );
+
+        await updateDoc(
+          userRef,
+          {
+            sessions:
+              updated,
+          }
+        );
+
+        setSessions(updated);
+
+      } catch (error) {
+
+        console.error(error);
+      }
+    };
+
+  const selectedDate =
+    date
+      .toISOString()
+      .split("T")[0];
+
+  const filteredSessions =
+    sessions.filter(
+      (session) =>
+        session.date ===
+        selectedDate
     );
 
-    const fetchedSessions = [];
-
-    snapshot.forEach((docItem) => {
-      fetchedSessions.push({
-        id: docItem.id,
-        ...docItem.data(),
-      });
-    });
-
-    setSessions(fetchedSessions);
-  };
-
-  const formatDate = (date) => {
-    return date.toISOString().split("T")[0];
-  };
-
-  const createSession = async () => {
-    if (!title || !time) {
-      alert("Please fill all fields");
-      return;
-    }
-
-    const selectedFormattedDate =
-      formatDate(selectedDate);
-
-    let conflictFound = false;
-
-    sessions.forEach((session) => {
-      if (
-        session.host === auth.currentUser.uid &&
-        session.date === selectedFormattedDate &&
-        session.time === time
-      ) {
-        conflictFound = true;
-      }
-    });
-
-    if (conflictFound) {
-      alert("⚠️ Time slot already booked!");
-      return;
-    }
-
-    await addDoc(collection(db, "sessions"), {
-      title,
-      date: selectedFormattedDate,
-      time,
-      host: auth.currentUser.uid,
-      participant: uid,
-      createdAt: new Date(),
-    });
-
-    alert("✅ Session Scheduled!");
-
-    setTitle("");
-    setTime("");
-
-    fetchSessions();
-  };
-
-  const deleteSession = async (sessionId) => {
-    await deleteDoc(doc(db, "sessions", sessionId));
-
-    fetchSessions();
-  };
-
-  const selectedDateSessions = sessions.filter(
-    (session) =>
-      session.date === formatDate(selectedDate)
-  );
-
   return (
-    <div className="min-h-screen bg-black text-white p-5 flex flex-col items-center">
 
-      <h1 className="text-4xl font-bold mb-8 text-center">
-        Study Scheduler
-      </h1>
+    <div className="min-h-screen bg-black text-white px-4 py-8 pb-24">
 
-      <div className="bg-zinc-900 p-5 rounded-3xl shadow-2xl w-full max-w-md">
+      <div className="max-w-5xl mx-auto">
 
-        <Calendar
-          onChange={(date) => {
-            setSelectedDate(date);
-            setShowModal(true);
-          }}
+        <div className="mb-8">
 
-          value={selectedDate}
+          <h1 className="text-5xl font-bold">
 
-          className="w-full border-none rounded-2xl p-3"
+            Schedule
 
-          tileContent={({ date, view }) => {
-            if (view === "month") {
-              const hasSession = sessions.some(
-                (session) =>
-                  session.date === formatDate(date)
-              );
+          </h1>
 
-              return hasSession ? (
-                <div className="flex justify-center mt-1">
-                  <div className="h-2 w-2 bg-green-500 rounded-full"></div>
-                </div>
-              ) : null;
+          <p className="text-zinc-400 mt-2">
+
+            Plan your study sessions
+
+          </p>
+
+        </div>
+
+        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6">
+
+          <Calendar
+            onChange={setDate}
+            value={date}
+
+            tileContent={({
+              date,
+              view,
+            }) => {
+
+              if (
+                view ===
+                "month"
+              ) {
+
+                const formatted =
+                  date
+                    .toISOString()
+                    .split("T")[0];
+
+                const hasSession =
+                  sessions.some(
+                    (
+                      session
+                    ) =>
+                      session.date ===
+                      formatted
+                  );
+
+                return hasSession ? (
+
+                  <div className="session-dot" />
+
+                ) : null;
+              }
+            }}
+          />
+
+        </div>
+
+        <div className="flex items-center justify-between mt-10">
+
+          <h2 className="text-3xl font-bold">
+
+            Sessions on{" "}
+            {selectedDate}
+
+          </h2>
+
+          <button
+            onClick={() =>
+              setShowModal(
+                true
+              )
             }
-          }}
-        />
+            className="bg-white text-black w-16 h-16 rounded-full text-4xl font-bold hover:scale-105 transition"
+          >
+            +
+          </button>
+
+        </div>
+
+        <div className="mt-6 space-y-4">
+
+          {filteredSessions.length ===
+          0 ? (
+
+            <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-10 text-center text-zinc-400">
+
+              No sessions scheduled for this date.
+
+            </div>
+
+          ) : (
+
+            filteredSessions.map(
+              (
+                session,
+                index
+              ) => (
+
+                <div
+                  key={index}
+                  className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 flex items-center justify-between"
+                >
+
+                  <div>
+
+                    <h3 className="text-2xl font-semibold">
+
+                      {
+                        session.title
+                      }
+
+                    </h3>
+
+                    <p className="text-zinc-400 mt-2">
+
+                      ⏰ {
+                        session.time
+                      }
+
+                    </p>
+
+                    <p className="text-zinc-400">
+
+                      👥 {
+                        session.partner
+                      }
+
+                    </p>
+
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      handleDelete(
+                        index
+                      )
+                    }
+                    className="bg-red-500 px-5 py-2 rounded-xl font-bold"
+                  >
+                    Delete
+                  </button>
+
+                </div>
+              )
+            )
+          )}
+
+        </div>
+
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-5 z-50">
 
-          <div className="bg-zinc-900 w-full max-w-md rounded-3xl p-6 flex flex-col gap-5 shadow-2xl">
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-4">
 
-            <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold">
-                {formatDate(selectedDate)}
-              </h2>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 w-full max-w-md">
 
-              <button
-                onClick={() =>
-                  setShowModal(false)
-                }
-                className="text-gray-400 text-xl"
-              >
-                ✕
-              </button>
-            </div>
+            <h2 className="text-3xl font-bold mb-6">
 
-            <div className="flex flex-col gap-3 max-h-60 overflow-y-auto">
+              Add Session
 
-              {selectedDateSessions.length > 0 ? (
-                selectedDateSessions.map(
-                  (session) => (
-                    <div
-                      key={session.id}
-                      className="bg-zinc-800 p-4 rounded-2xl flex flex-col gap-2"
-                    >
-                      <div className="flex justify-between items-center">
+            </h2>
 
-                        <div>
-                          <p className="font-bold text-lg">
-                            {session.title}
-                          </p>
-
-                          <p className="text-gray-400">
-                            {session.time}
-                          </p>
-                        </div>
-
-                        <button
-                          onClick={() =>
-                            deleteSession(
-                              session.id
-                            )
-                          }
-                          className="bg-red-500 px-3 py-2 rounded-full text-sm font-bold"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  )
-                )
-              ) : (
-                <p className="text-gray-400 text-center">
-                  No sessions scheduled
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3">
+            <div className="space-y-4">
 
               <input
                 type="text"
                 placeholder="Session Title"
-                value={title}
-                onChange={(e) =>
-                  setTitle(e.target.value)
+                value={
+                  sessionData.title
                 }
-                className="p-4 rounded-2xl bg-zinc-800 outline-none"
+                onChange={(e) =>
+                  setSessionData({
+
+                    ...sessionData,
+
+                    title:
+                      e.target.value,
+                  })
+                }
+                className="w-full p-4 rounded-2xl bg-black border border-zinc-700 outline-none"
               />
 
               <input
                 type="time"
-                value={time}
-                onChange={(e) =>
-                  setTime(e.target.value)
+                value={
+                  sessionData.time
                 }
-                className="p-4 rounded-2xl bg-zinc-800 outline-none"
+                onChange={(e) =>
+                  setSessionData({
+
+                    ...sessionData,
+
+                    time:
+                      e.target.value,
+                  })
+                }
+                className="w-full p-4 rounded-2xl bg-black border border-zinc-700 outline-none"
               />
 
+              <input
+                type="text"
+                placeholder="Study Partner"
+                value={
+                  sessionData.partner
+                }
+                onChange={(e) =>
+                  setSessionData({
+
+                    ...sessionData,
+
+                    partner:
+                      e.target.value,
+                  })
+                }
+                className="w-full p-4 rounded-2xl bg-black border border-zinc-700 outline-none"
+              />
+
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 mt-6">
+
               <button
-                onClick={createSession}
-                className="bg-green-500 py-4 rounded-2xl font-bold text-lg"
+                onClick={() =>
+                  setShowModal(
+                    false
+                  )
+                }
+                className="bg-zinc-800 py-4 rounded-2xl font-bold"
               >
-                Add Session
+                Cancel
+              </button>
+
+              <button
+                onClick={
+                  handleAddSession
+                }
+                className="bg-white text-black py-4 rounded-2xl font-bold"
+              >
+                Add
               </button>
 
             </div>
+
           </div>
+
         </div>
       )}
+
+      <BottomNav />
+
     </div>
   );
 }

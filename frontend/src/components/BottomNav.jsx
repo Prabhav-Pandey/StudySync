@@ -1,43 +1,87 @@
-import { Link, useLocation } from "react-router-dom";
+import {
+  NavLink,
+} from "react-router-dom";
+
+import {
+  Compass,
+  Heart,
+  CalendarDays,
+  User,
+} from "lucide-react";
 
 function BottomNav() {
-  const location = useLocation();
+
+  const navItems = [
+
+    {
+      path: "/dashboard",
+      label: "Discover",
+      icon: Compass,
+    },
+
+    {
+      path: "/matches",
+      label: "Matches",
+      icon: Heart,
+    },
+
+    {
+      path: "/schedule",
+      label: "Schedule",
+      icon: CalendarDays,
+    },
+
+    {
+      path: "/profile",
+      label: "Profile",
+      icon: User,
+    },
+  ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-zinc-900 border-t border-zinc-800 flex justify-around items-center py-4 z-50">
 
-      <Link
-        to="/dashboard"
-        className={`font-bold ${
-          location.pathname === "/dashboard"
-            ? "text-green-500"
-            : "text-gray-400"
-        }`}
-      >
-        🏠 Discover
-      </Link>
+    <div className="fixed bottom-0 left-0 w-full bg-zinc-950 border-t border-zinc-800 z-50">
 
-      <Link
-        to="/matches"
-        className={`font-bold ${
-          location.pathname === "/matches"
-            ? "text-green-500"
-            : "text-gray-400"
-        }`}
-      >
-        💬 Matches
-      </Link>
+      <div className="max-w-4xl mx-auto flex items-center justify-around py-3">
 
-      <Link
-        to="/profile"
-        className={`font-bold ${
-          location.pathname === "/profile"
-            ? "text-green-500"
-            : "text-gray-400"
-        }`}
-      >
-        👤 Profile
-      </Link>
+        {navItems.map(
+          (item) => {
+
+            const Icon =
+              item.icon;
+
+            return (
+
+              <NavLink
+                key={item.path}
+                to={item.path}
+
+                className={({
+                  isActive,
+                }) =>
+
+                  `flex flex-col items-center text-xs transition ${
+                    isActive
+                      ? "text-white"
+                      : "text-zinc-500"
+                  }`
+                }
+              >
+
+                <Icon size={24} />
+
+                <span className="mt-1">
+
+                  {item.label}
+
+                </span>
+
+              </NavLink>
+            );
+          }
+        )}
+
+      </div>
 
     </div>
   );

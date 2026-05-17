@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { auth, db } from "../firebase";
+import {
+  auth,
+  db,
+} from "../firebase";
 
 import {
   doc,
@@ -8,207 +11,382 @@ import {
   updateDoc,
 } from "firebase/firestore";
 
-import { signOut } from "firebase/auth";
+import {
+  signOut,
+} from "firebase/auth";
 
-import { useNavigate } from "react-router-dom";
+import {
+  useNavigate,
+} from "react-router-dom";
 
 import BottomNav from "../components/BottomNav";
 
 function Profile() {
-  const [userData, setUserData] =
-    useState(null);
 
   const navigate = useNavigate();
 
+  const [loading, setLoading] =
+    useState(true);
+
+  const [saving, setSaving] =
+    useState(false);
+
+  const [userData, setUserData] =
+    useState({
+
+      name: "",
+
+      subject: "",
+
+      year: "",
+
+      studyHours: 5,
+
+      groupStudy: 5,
+
+      consistency: 5,
+
+      nightOwl: 5,
+
+      competitive: 5,
+
+      sessions: [],
+
+      likedUsers: [],
+    });
+
   useEffect(() => {
+
     fetchProfile();
+
   }, []);
 
   const fetchProfile = async () => {
-    const userRef = doc(
-      db,
-      "users",
-      auth.currentUser.uid
-    );
 
-    const snapshot = await getDoc(userRef);
+    try {
 
-    if (snapshot.exists()) {
-      setUserData(snapshot.data());
+      const user =
+        auth.currentUser;
+
+      if (!user) return;
+
+      const userRef =
+        doc(
+          db,
+          "users",
+          user.uid
+        );
+
+      const userSnap =
+        await getDoc(
+          userRef
+        );
+
+      if (
+        userSnap.exists()
+      ) {
+
+        setUserData(
+          userSnap.data()
+        );
+      }
+
+      setLoading(false);
+
+    } catch (error) {
+
+      console.error(error);
+
+      setLoading(false);
     }
   };
 
-  const handleSliderChange = (e) => {
-    setUserData({
-      ...userData,
-      [e.target.name]: Number(e.target.value),
-    });
-  };
+  const handleSave =
+    async () => {
 
-  const saveProfile = async () => {
-    const userRef = doc(
-      db,
-      "users",
-      auth.currentUser.uid
-    );
+      try {
 
-    await updateDoc(userRef, {
-      studyHours: userData.studyHours,
-      groupStudy: userData.groupStudy,
-      consistency: userData.consistency,
-      nightOwl: userData.nightOwl,
-      competitive: userData.competitive,
-    });
+        setSaving(true);
 
-    alert("✅ Profile Updated!");
-  };
+        const user =
+          auth.currentUser;
 
-  const logout = async () => {
-    await signOut(auth);
+        if (!user) return;
 
-    navigate("/login");
-  };
+        const userRef =
+          doc(
+            db,
+            "users",
+            user.uid
+          );
 
-  if (!userData) {
+        await updateDoc(
+          userRef,
+          {
+
+            name:
+              userData.name,
+
+            subject:
+              userData.subject,
+
+            year:
+              userData.year,
+
+            studyHours:
+              Number(
+                userData.studyHours
+              ),
+
+            groupStudy:
+              Number(
+                userData.groupStudy
+              ),
+
+            consistency:
+              Number(
+                userData.consistency
+              ),
+
+            nightOwl:
+              Number(
+                userData.nightOwl
+              ),
+
+            competitive:
+              Number(
+                userData.competitive
+              ),
+          }
+        );
+
+        alert(
+          "Profile Updated ✅"
+        );
+
+      } catch (error) {
+
+        console.error(error);
+      } finally {
+
+        setSaving(false);
+      }
+    };
+
+  const handleLogout =
+    async () => {
+
+      await signOut(auth);
+
+      navigate("/login");
+    };
+
+  if (loading) {
+
     return (
-      <div className="min-h-screen bg-black text-white flex items-center justify-center">
-        Loading...
+
+      <div className="min-h-screen bg-black text-white flex items-center justify-center text-2xl">
+
+        Loading Profile...
+
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-black text-white p-5 pb-28 flex justify-center">
 
-      <div className="w-full max-w-md flex flex-col gap-5">
+    <div className="min-h-screen bg-black text-white px-4 py-6 pb-24">
 
-        <div className="bg-zinc-900 rounded-3xl p-6 shadow-2xl">
+      <div className="max-w-3xl mx-auto">
+
+        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8">
 
           <div className="flex flex-col items-center text-center">
 
-            <img
-              src={`https://api.dicebear.com/7.x/initials/svg?seed=${userData.name}`}
-              alt="avatar"
-              className="w-28 h-28 rounded-full bg-white mb-4"
-            />
+            <div className="w-28 h-28 rounded-full bg-white text-black flex items-center justify-center text-4xl font-bold">
 
-            <h1 className="text-3xl font-bold">
+              {
+                userData.name
+                  ?.charAt(0)
+                  ?.toUpperCase()
+              }
+
+            </div>
+
+            <h1 className="text-4xl font-bold mt-5">
+
               {userData.name}
+
             </h1>
 
-            <p className="text-gray-400 mt-2">
-              {userData.course} • Year{" "}
-              {userData.year}
+            <p className="text-zinc-400 mt-2">
+
+              {userData.subject}
+
             </p>
+
+            <p className="text-zinc-400">
+
+              {userData.year}
+
+            </p>
+
           </div>
+
+          <div className="grid grid-cols-2 gap-4 mt-10">
+
+            <div className="bg-black border border-zinc-800 rounded-2xl p-5 text-center">
+
+              <h2 className="text-zinc-400">
+
+                Total Matches
+
+              </h2>
+
+              <p className="text-4xl font-bold mt-3">
+
+                {
+                  userData
+                    .likedUsers
+                    ?.length || 0
+                }
+
+              </p>
+
+            </div>
+
+            <div className="bg-black border border-zinc-800 rounded-2xl p-5 text-center">
+
+              <h2 className="text-zinc-400">
+
+                Total Sessions
+
+              </h2>
+
+              <p className="text-4xl font-bold mt-3">
+
+                {
+                  userData
+                    .sessions
+                    ?.length || 0
+                }
+
+              </p>
+
+            </div>
+
+          </div>
+
+          <div className="mt-10 space-y-6">
+
+            <div>
+
+              <label className="block mb-2">
+
+                Name
+
+              </label>
+
+              <input
+                type="text"
+                value={userData.name}
+                onChange={(e) =>
+                  setUserData({
+
+                    ...userData,
+
+                    name:
+                      e.target.value,
+                  })
+                }
+                className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+              />
+
+            </div>
+
+            <div>
+
+              <label className="block mb-2">
+
+                Subject
+
+              </label>
+
+              <input
+                type="text"
+                value={
+                  userData.subject
+                }
+                onChange={(e) =>
+                  setUserData({
+
+                    ...userData,
+
+                    subject:
+                      e.target.value,
+                  })
+                }
+                className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+              />
+
+            </div>
+
+            <div>
+
+              <label className="block mb-2">
+
+                Year
+
+              </label>
+
+              <input
+                type="text"
+                value={
+                  userData.year
+                }
+                onChange={(e) =>
+                  setUserData({
+
+                    ...userData,
+
+                    year:
+                      e.target.value,
+                  })
+                }
+                className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+              />
+
+            </div>
+
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 mt-10">
+
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="bg-white text-black py-4 rounded-2xl font-bold hover:scale-[1.02] transition"
+            >
+
+              {saving
+                ? "Saving..."
+                : "Save Changes"}
+
+            </button>
+
+            <button
+              onClick={
+                handleLogout
+              }
+              className="bg-red-500 py-4 rounded-2xl font-bold"
+            >
+              Logout
+            </button>
+
+          </div>
+
         </div>
 
-        <div className="bg-zinc-900 rounded-3xl p-6 flex flex-col gap-6">
-
-          <h2 className="text-2xl font-bold">
-            Edit Preferences
-          </h2>
-
-          <div>
-            <div className="flex justify-between mb-2">
-              <span>Study Hours</span>
-              <span>{userData.studyHours}</span>
-            </div>
-
-            <input
-              type="range"
-              min="1"
-              max="12"
-              name="studyHours"
-              value={userData.studyHours}
-              onChange={handleSliderChange}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between mb-2">
-              <span>Group Study</span>
-              <span>{userData.groupStudy}</span>
-            </div>
-
-            <input
-              type="range"
-              min="1"
-              max="10"
-              name="groupStudy"
-              value={userData.groupStudy}
-              onChange={handleSliderChange}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between mb-2">
-              <span>Consistency</span>
-              <span>{userData.consistency}</span>
-            </div>
-
-            <input
-              type="range"
-              min="1"
-              max="10"
-              name="consistency"
-              value={userData.consistency}
-              onChange={handleSliderChange}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between mb-2">
-              <span>Night Owl</span>
-              <span>{userData.nightOwl}</span>
-            </div>
-
-            <input
-              type="range"
-              min="1"
-              max="10"
-              name="nightOwl"
-              value={userData.nightOwl}
-              onChange={handleSliderChange}
-              className="w-full"
-            />
-          </div>
-
-          <div>
-            <div className="flex justify-between mb-2">
-              <span>Competitive</span>
-              <span>{userData.competitive}</span>
-            </div>
-
-            <input
-              type="range"
-              min="1"
-              max="10"
-              name="competitive"
-              value={userData.competitive}
-              onChange={handleSliderChange}
-              className="w-full"
-            />
-          </div>
-
-          <button
-            onClick={saveProfile}
-            className="bg-green-500 text-black py-4 rounded-2xl font-bold"
-          >
-            Save Changes
-          </button>
-
-          <button
-            onClick={logout}
-            className="bg-red-500 py-4 rounded-2xl font-bold"
-          >
-            Logout
-          </button>
-
-        </div>
       </div>
 
       <BottomNav />

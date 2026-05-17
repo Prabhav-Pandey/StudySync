@@ -1,175 +1,401 @@
 import { useState } from "react";
-import { auth, db } from "../firebase";
-import { doc, setDoc } from "firebase/firestore";
-import { useNavigate } from "react-router-dom";
+
+import {
+  auth,
+  db,
+} from "../firebase";
+
+import {
+  doc,
+  setDoc,
+} from "firebase/firestore";
+
+import {
+  useNavigate,
+} from "react-router-dom";
 
 function Onboarding() {
+
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    name: "",
-    course: "",
-    year: "",
-    studyHours: 5,
-    groupStudy: 5,
-    consistency: 5,
-    nightOwl: 5,
-    competitive: 5,
-  });
+  const [loading, setLoading] =
+    useState(false);
+
+  const [formData, setFormData] =
+    useState({
+
+      name: "",
+
+      year: "",
+
+      subject: "",
+
+      studyHours: 5,
+
+      groupStudy: 5,
+
+      consistency: 5,
+
+      nightOwl: 5,
+
+      competitive: 5,
+    });
 
   const handleChange = (e) => {
+
     setFormData({
+
       ...formData,
-      [e.target.name]: e.target.value,
+
+      [e.target.name]:
+        e.target.value,
     });
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (
+    e
+  ) => {
+
     e.preventDefault();
 
     try {
-      await setDoc(doc(db, "users", auth.currentUser.uid), {
-        uid: auth.currentUser.uid,
-        email: auth.currentUser.email,
-        ...formData,
-      });
 
-      alert("Profile saved successfully!");
+      setLoading(true);
+
+      const user =
+        auth.currentUser;
+
+      if (!user) return;
+
+      await setDoc(
+        doc(
+          db,
+          "users",
+          user.uid
+        ),
+
+        {
+
+          uid: user.uid,
+
+          email: user.email,
+
+          name: formData.name,
+
+          year: formData.year,
+
+          subject:
+            formData.subject,
+
+          studyHours:
+            Number(
+              formData.studyHours
+            ),
+
+          groupStudy:
+            Number(
+              formData.groupStudy
+            ),
+
+          consistency:
+            Number(
+              formData.consistency
+            ),
+
+          nightOwl:
+            Number(
+              formData.nightOwl
+            ),
+
+          competitive:
+            Number(
+              formData.competitive
+            ),
+
+          sessions: [],
+
+          profileCompleted: true,
+        }
+      );
 
       navigate("/dashboard");
+
     } catch (error) {
+
       alert(error.message);
+
+    } finally {
+
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-black text-white flex justify-center items-center p-5">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-zinc-900 p-8 rounded-2xl w-full max-w-xl flex flex-col gap-6"
-      >
+
+    <div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-10">
+
+      <div className="w-full max-w-2xl bg-zinc-900 rounded-3xl p-8 border border-zinc-800">
+
         <h1 className="text-4xl font-bold text-center">
+
           Complete Your Profile
+
         </h1>
 
-        <input
-          type="text"
-          name="name"
-          placeholder="Full Name"
-          className="p-3 rounded-lg bg-zinc-800"
-          onChange={handleChange}
-        />
+        <p className="text-zinc-400 text-center mt-2 mb-10">
 
-        <input
-          type="text"
-          name="course"
-          placeholder="Course"
-          className="p-3 rounded-lg bg-zinc-800"
-          onChange={handleChange}
-        />
+          AI will match you with compatible study partners
 
-        <input
-          type="text"
-          name="year"
-          placeholder="Year"
-          className="p-3 rounded-lg bg-zinc-800"
-          onChange={handleChange}
-        />
+        </p>
 
-        {/* Study Hours */}
-        <div>
-          <label className="flex justify-between mb-1">
-            <span>Study Hours Per Day</span>
-            <span>{formData.studyHours}</span>
-          </label>
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-8"
+        >
 
-          <input
-            type="range"
-            min="1"
-            max="12"
-            name="studyHours"
-            value={formData.studyHours}
-            onChange={handleChange}
-            className="w-full accent-white"
-          />
-        </div>
+          <div>
 
-        {/* Group Study */}
-        <div>
-          <label className="flex justify-between mb-1">
-            <span>Group Study Preference</span>
-            <span>{formData.groupStudy}</span>
-          </label>
+            <label className="block mb-2 text-lg">
 
-          <input
-            type="range"
-            min="1"
-            max="10"
-            name="groupStudy"
-            value={formData.groupStudy}
-            onChange={handleChange}
-            className="w-full accent-white"
-          />
-        </div>
+              Name
 
-        {/* Consistency */}
-        <div>
-          <label className="flex justify-between mb-1">
-            <span>Consistency Level</span>
-            <span>{formData.consistency}</span>
-          </label>
+            </label>
 
-          <input
-            type="range"
-            min="1"
-            max="10"
-            name="consistency"
-            value={formData.consistency}
-            onChange={handleChange}
-            className="w-full accent-white"
-          />
-        </div>
+            <input
+              type="text"
+              name="name"
+              value={formData.name}
+              onChange={
+                handleChange
+              }
+              required
+              className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+            />
 
-        {/* Night Owl */}
-        <div>
-          <label className="flex justify-between mb-1">
-            <span>Night Owl Level</span>
-            <span>{formData.nightOwl}</span>
-          </label>
+          </div>
 
-          <input
-            type="range"
-            min="1"
-            max="10"
-            name="nightOwl"
-            value={formData.nightOwl}
-            onChange={handleChange}
-            className="w-full accent-white"
-          />
-        </div>
+          <div>
 
-        {/* Competitive */}
-        <div>
-          <label className="flex justify-between mb-1">
-            <span>Competitive Nature</span>
-            <span>{formData.competitive}</span>
-          </label>
+            <label className="block mb-2 text-lg">
 
-          <input
-            type="range"
-            min="1"
-            max="10"
-            name="competitive"
-            value={formData.competitive}
-            onChange={handleChange}
-            className="w-full accent-white"
-          />
-        </div>
+              Year
 
-        <button className="bg-white text-black p-3 rounded-lg font-bold hover:bg-gray-200 transition">
-          Save Profile
-        </button>
-      </form>
+            </label>
+
+            <input
+              type="text"
+              name="year"
+              placeholder="Example: 2nd Year"
+              value={formData.year}
+              onChange={
+                handleChange
+              }
+              required
+              className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+            />
+
+          </div>
+
+          <div>
+
+            <label className="block mb-2 text-lg">
+
+              What Are You Studying?
+
+            </label>
+
+            <input
+              type="text"
+              name="subject"
+              placeholder="Example: Computer Science"
+              value={
+                formData.subject
+              }
+              onChange={
+                handleChange
+              }
+              required
+              className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+            />
+
+          </div>
+
+          <div>
+
+            <div className="flex justify-between mb-2">
+
+              <label>
+                Study Hours
+              </label>
+
+              <span>
+                {
+                  formData.studyHours
+                }
+              </span>
+
+            </div>
+
+            <input
+              type="range"
+              min="1"
+              max="12"
+              name="studyHours"
+              value={
+                formData.studyHours
+              }
+              onChange={
+                handleChange
+              }
+              className="w-full accent-red-500"
+            />
+
+          </div>
+
+          <div>
+
+            <div className="flex justify-between mb-2">
+
+              <label>
+                Group Study Preference
+              </label>
+
+              <span>
+                {
+                  formData.groupStudy
+                }
+              </span>
+
+            </div>
+
+            <input
+              type="range"
+              min="1"
+              max="10"
+              name="groupStudy"
+              value={
+                formData.groupStudy
+              }
+              onChange={
+                handleChange
+              }
+              className="w-full accent-red-500"
+            />
+
+          </div>
+
+          <div>
+
+            <div className="flex justify-between mb-2">
+
+              <label>
+                Consistency Level
+              </label>
+
+              <span>
+                {
+                  formData.consistency
+                }
+              </span>
+
+            </div>
+
+            <input
+              type="range"
+              min="1"
+              max="10"
+              name="consistency"
+              value={
+                formData.consistency
+              }
+              onChange={
+                handleChange
+              }
+              className="w-full accent-red-500"
+            />
+
+          </div>
+
+          <div>
+
+            <div className="flex justify-between mb-2">
+
+              <label>
+                Night Owl Level
+              </label>
+
+              <span>
+                {
+                  formData.nightOwl
+                }
+              </span>
+
+            </div>
+
+            <input
+              type="range"
+              min="1"
+              max="10"
+              name="nightOwl"
+              value={
+                formData.nightOwl
+              }
+              onChange={
+                handleChange
+              }
+              className="w-full accent-red-500"
+            />
+
+          </div>
+
+          <div>
+
+            <div className="flex justify-between mb-2">
+
+              <label>
+                Competitive Nature
+              </label>
+
+              <span>
+                {
+                  formData.competitive
+                }
+              </span>
+
+            </div>
+
+            <input
+              type="range"
+              min="1"
+              max="10"
+              name="competitive"
+              value={
+                formData.competitive
+              }
+              onChange={
+                handleChange
+              }
+              className="w-full accent-red-500"
+            />
+
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-white text-black py-4 rounded-xl font-bold hover:scale-[1.02] transition"
+          >
+
+            {loading
+              ? "Saving..."
+              : "Continue"}
+
+          </button>
+
+        </form>
+
+      </div>
+
     </div>
   );
 }

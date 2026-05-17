@@ -1,146 +1,290 @@
 import { useEffect, useState } from "react";
 
-import { auth, db } from "../firebase";
-
 import {
   collection,
-  getDocs,
+  onSnapshot,
+  doc,
+  getDoc,
 } from "firebase/firestore";
 
-import { Link } from "react-router-dom";
+import {
+  auth,
+  db,
+} from "../firebase";
+
+import {
+  useNavigate,
+} from "react-router-dom";
 
 import BottomNav from "../components/BottomNav";
 
 function Matches() {
-  const [matchedUsers, setMatchedUsers] =
+
+  const navigate = useNavigate();
+
+  const [matches, setMatches] =
     useState([]);
 
+  const [loading, setLoading] =
+    useState(true);
+
   useEffect(() => {
-    fetchMatches();
+
+    const unsubscribe =
+      onSnapshot(
+
+        collection(db, "users"),
+
+        async (
+          snapshot
+        ) => {
+
+          try {
+
+            const currentUser =
+              auth.currentUser;
+
+            if (!currentUser)
+              return;
+
+            const currentUserRef =
+              doc(
+                db,
+                "users",
+                currentUser.uid
+              );
+
+            const currentUserSnap =
+              await getDoc(
+                currentUserRef
+              );
+
+            if (
+              !currentUserSnap.exists()
+            ) return;
+
+            const currentUserData =
+              currentUserSnap.data();
+
+            const currentUserLikes =
+              currentUserData.likedUsers || [];
+
+            const allUsers =
+              snapshot.docs.map(
+                (doc) => ({
+                  uid: doc.id,
+                  ...doc.data(),
+                })
+              );
+
+            const mutualMatches =
+              allUsers.filter(
+                (user) => {
+
+                  if (
+                    user.uid ===
+                    currentUser.uid
+                  ) {
+                    return false;
+                  }
+
+                  const theirLikes =
+                    user.likedUsers || [];
+
+                  return (
+                    currentUserLikes.includes(
+                      user.uid
+                    ) &&
+                    theirLikes.includes(
+                      currentUser.uid
+                    )
+                  );
+                }
+              );
+
+            setMatches(
+              mutualMatches
+            );
+
+            setLoading(false);
+
+          } catch (error) {
+
+            console.error(error);
+
+            setLoading(false);
+          }
+        }
+      );
+
+    return () =>
+      unsubscribe();
+
   }, []);
 
-  const fetchMatches = async () => {
-    const matchesSnapshot = await getDocs(
-      collection(db, "matches")
+  if (loading) {
+
+    return (
+
+      <div className="min-h-screen bg-black text-white flex items-center justify-center text-2xl">
+
+        Loading Matches...
+
+      </div>
     );
-
-    const usersSnapshot = await getDocs(
-      collection(db, "users")
-    );
-
-    const allUsers = [];
-
-    usersSnapshot.forEach((doc) => {
-      allUsers.push(doc.data());
-    });
-
-    const myMatches = [];
-
-    matchesSnapshot.forEach((doc) => {
-      const data = doc.data();
-
-      if (data.users.includes(auth.currentUser.uid)) {
-        const otherUserId = data.users.find(
-          (id) => id !== auth.currentUser.uid
-        );
-
-        const matchedUser = allUsers.find(
-          (user) => user.uid === otherUserId
-        );
-
-        if (matchedUser) {
-          myMatches.push(matchedUser);
-        }
-      }
-    });
-
-    setMatchedUsers(myMatches);
-  };
+  }
 
   return (
-    <div className="min-h-screen bg-black text-white p-5 pb-28">
 
-      <div className="flex justify-between items-center mb-8">
+    <div className="min-h-screen bg-black text-white px-4 py-8 pb-24">
 
-        <h1 className="text-3xl font-bold">
-          Your Matches
-        </h1>
+      <div className="max-w-5xl mx-auto">
 
-        <Link
-          to="/dashboard"
-          className="bg-white text-black px-4 py-2 rounded-full font-bold"
-        >
-          Discover
-        </Link>
-      </div>
+        <div className="mb-10">
 
-      <div className="flex flex-col gap-5">
+          <h1 className="text-4xl font-bold">
 
-        {matchedUsers.length === 0 ? (
-          <p className="text-gray-400 text-center">
-            No matches yet
+            Your Matches ❤️
+
+          </h1>
+
+          <p className="text-zinc-400 mt-2">
+
+            Real-time mutual study matches
+
           </p>
+
+        </div>
+
+        {matches.length === 0 ? (
+
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-10 text-center">
+
+            <h2 className="text-3xl font-bold">
+
+              No Matches Yet
+
+            </h2>
+
+            <p className="text-zinc-400 mt-4">
+
+              Start sending interests from Discover page.
+
+            </p>
+
+          </div>
+
         ) : (
-          matchedUsers.map((user) => (
-            <div
-              key={user.uid}
-              className="bg-zinc-900 p-5 rounded-2xl"
-            >
 
-              <img
-                src={`https://api.dicebear.com/7.x/initials/svg?seed=${user.name}`}
-                alt="avatar"
-                className="w-20 h-20 rounded-full bg-white mb-4"
-              />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
 
-              <h2 className="text-2xl font-bold">
-                {user.name}
-              </h2>
+            {matches.map(
+              (user) => (
 
-              <p className="text-gray-400">
-                {user.course} • Year{" "}
-                {user.year}
-              </p>
-
-              <div className="mt-4 flex flex-col gap-1 text-gray-300">
-
-                <p>
-                  📚 Study Hours:{" "}
-                  {user.studyHours}
-                </p>
-
-                <p>
-                  ⚡ Consistency:{" "}
-                  {user.consistency}
-                </p>
-
-                <p>
-                  🌙 Night Owl:{" "}
-                  {user.nightOwl}
-                </p>
-
-              </div>
-
-              <div className="flex gap-3 mt-5">
-
-                <Link
-                  to={`/chat/${user.uid}`}
-                  className="flex-1 bg-green-500 px-5 py-3 rounded-full font-bold text-center"
+                <div
+                  key={user.uid}
+                  className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6"
                 >
-                  Chat
-                </Link>
 
-                <Link
-                  to={`/schedule/${user.uid}`}
-                  className="flex-1 bg-white text-black px-5 py-3 rounded-full font-bold text-center"
-                >
-                  Schedule
-                </Link>
+                  <div className="flex items-start justify-between">
 
-              </div>
-            </div>
-          ))
+                    <div>
+
+                      <h2 className="text-2xl font-bold">
+
+                        {
+                          user.name
+                        }
+
+                      </h2>
+
+                      <p className="text-zinc-400 mt-2">
+
+                        {
+                          user.year
+                        }
+
+                      </p>
+
+                      <p className="text-zinc-400">
+
+                        {
+                          user.subject
+                        }
+
+                      </p>
+
+                    </div>
+
+                    <div className="bg-green-500 text-black px-3 py-1 rounded-full font-bold">
+
+                      MATCH
+
+                    </div>
+
+                  </div>
+
+                  <div className="mt-6 space-y-2 text-zinc-300">
+
+                    <p>
+                      📚 Study Hours:
+                      {" "}
+                      {
+                        user.studyHours
+                      }
+                    </p>
+
+                    <p>
+                      👥 Group Study:
+                      {" "}
+                      {
+                        user.groupStudy
+                      }
+                    </p>
+
+                    <p>
+                      ⚡ Consistency:
+                      {" "}
+                      {
+                        user.consistency
+                      }
+                    </p>
+
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 mt-8">
+
+                    <button
+                      onClick={() =>
+                        navigate(
+                          `/chat/${user.uid}`
+                        )
+                      }
+                      className="bg-white text-black py-3 rounded-2xl font-bold hover:scale-[1.02] transition"
+                    >
+                      Chat
+                    </button>
+
+                    <button
+                      onClick={() =>
+                        navigate(
+                          "/schedule"
+                        )
+                      }
+                      className="bg-zinc-800 py-3 rounded-2xl font-bold hover:bg-zinc-700 transition"
+                    >
+                      Schedule
+                    </button>
+
+                  </div>
+
+                </div>
+              )
+            )}
+
+          </div>
         )}
+
       </div>
 
       <BottomNav />

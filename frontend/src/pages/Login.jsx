@@ -1,73 +1,177 @@
 import { useState } from "react";
+
 import {
   signInWithEmailAndPassword,
 } from "firebase/auth";
 
-import { auth } from "../firebase";
-import { useNavigate, Link } from "react-router-dom";
+import {
+  doc,
+  getDoc,
+} from "firebase/firestore";
+
+import {
+  auth,
+  db,
+} from "../firebase";
+
+import {
+  useNavigate,
+  Link,
+} from "react-router-dom";
 
 function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
 
   const navigate = useNavigate();
 
-  const handleLogin = async (e) => {
+  const [email, setEmail] =
+    useState("");
+
+  const [password, setPassword] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const handleLogin = async (
+    e
+  ) => {
+
     e.preventDefault();
 
     try {
-      const userCredential = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password
+
+      setLoading(true);
+
+      const userCredential =
+        await signInWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+
+      const user =
+        userCredential.user;
+
+      const userRef = doc(
+        db,
+        "users",
+        user.uid
       );
 
-      if (!userCredential.user.emailVerified) {
-        alert("Please verify your email first.");
-        return;
+      const userSnap =
+        await getDoc(userRef);
+
+      if (
+        userSnap.exists()
+      ) {
+
+        const userData =
+          userSnap.data();
+
+        if (
+          userData.profileCompleted
+        ) {
+
+          navigate("/dashboard");
+
+        } else {
+
+          navigate("/onboarding");
+        }
+
+      } else {
+
+        navigate("/onboarding");
       }
 
-      navigate("/onboarding");
     } catch (error) {
+
       alert(error.message);
+
+    } finally {
+
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
-      <form
-        onSubmit={handleLogin}
-        className="bg-zinc-900 p-10 rounded-2xl w-[400px] flex flex-col gap-5"
-      >
-        <h1 className="text-white text-4xl font-bold text-center">
-          Login
+
+    <div className="min-h-screen bg-black text-white flex items-center justify-center px-4">
+
+      <div className="w-full max-w-md bg-zinc-900 p-8 rounded-3xl border border-zinc-800">
+
+        <h1 className="text-4xl font-bold text-center mb-2">
+
+          StudySync AI
+
         </h1>
 
-        <input
-          type="email"
-          placeholder="Email"
-          className="p-3 rounded-lg bg-zinc-800 text-white"
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <p className="text-zinc-400 text-center mb-8">
 
-        <input
-          type="password"
-          placeholder="Password"
-          className="p-3 rounded-lg bg-zinc-800 text-white"
-          onChange={(e) => setPassword(e.target.value)}
-        />
+          Login to continue
 
-        <button className="bg-white text-black p-3 rounded-lg font-bold">
-          Login
-        </button>
+        </p>
 
-        <p className="text-gray-400 text-center">
-          Don't have an account?{" "}
-          <Link to="/" className="text-white">
+        <form
+          onSubmit={handleLogin}
+          className="space-y-5"
+        >
+
+          <input
+            type="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) =>
+              setEmail(
+                e.target.value
+              )
+            }
+            className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+            required
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) =>
+              setPassword(
+                e.target.value
+              )
+            }
+            className="w-full p-4 rounded-xl bg-black border border-zinc-700 outline-none"
+            required
+          />
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-white text-black py-4 rounded-xl font-bold hover:scale-[1.02] transition"
+          >
+
+            {loading
+              ? "Logging in..."
+              : "Login"}
+
+          </button>
+
+        </form>
+
+        <p className="text-center text-zinc-400 mt-6">
+
+          Don’t have an account?{" "}
+
+          <Link
+            to="/signup"
+            className="text-white font-semibold"
+          >
             Signup
           </Link>
+
         </p>
-      </form>
+
+      </div>
+
     </div>
   );
 }
